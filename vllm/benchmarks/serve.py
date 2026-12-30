@@ -1958,6 +1958,13 @@ def add_cli_args(parser: FlexibleArgumentParser):
         help="Append the benchmark result to the existing json file.",
     )
     parser.add_argument(
+        "--result-json-indent",
+        type=int,
+        default=None,
+        help="Number of spaces to use when indenting saved benchmark results. "
+        "By default, results are written as compact JSON.",
+    )
+    parser.add_argument(
         "--metadata",
         metavar="KEY=VALUE",
         nargs="*",
@@ -2627,7 +2634,7 @@ async def main_async(args: argparse.Namespace) -> dict[str, Any]:
             # Append a newline.
             if args.append_result and outfile.tell() != 0:
                 outfile.write("\n")
-            json.dump(result_json, outfile)
+            json.dump(result_json, outfile, indent=args.result_json_indent)
         save_to_pytorch_benchmark_format(args, result_json, file_name)
 
     return result_json

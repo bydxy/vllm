@@ -42,6 +42,17 @@ def test_dataset_stats_plot_without_saving_results(tmp_path: Path) -> None:
     assert result_dir.is_dir()
 
 
+@pytest.mark.parametrize("indent", [None, 0, 2, 4])
+def test_result_json_indent_option(indent):
+    parser = FlexibleArgumentParser()
+    add_cli_args(parser)
+    cli_args = [] if indent is None else ["--result-json-indent", str(indent)]
+
+    args = parser.parse_args(cli_args)
+
+    assert args.result_json_indent == indent
+
+
 @pytest.mark.parametrize("percentiles", ["50,101", "-1", "nan", "inf", "50,"])
 def test_invalid_percentiles_rejected_before_loading_dataset(tmp_path, percentiles):
     parser = FlexibleArgumentParser()

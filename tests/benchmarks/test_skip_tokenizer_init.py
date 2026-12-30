@@ -77,6 +77,53 @@ async def test_custom_pooling_sends_object_prompt_without_tokenizer(
 @pytest.mark.benchmark
 @pytest.mark.skip_global_cleanup
 @pytest.mark.asyncio
+async def test_save_result_with_json_indent(tmp_path: Path) -> None:
+    dataset_path = tmp_path / "prompts.jsonl"
+    dataset_path.write_text('{"prompt": "hello"}\n')
+
+    async def completions(request: web.Request) -> web.Response:
+        return web.json_response(
+            {
+                "choices": [{"text": "hi"}],
+                "usage": {"prompt_tokens": 1, "completion_tokens": 1},
+            }
+        )
+
+    app = web.Application()
+    app.router.add_post("/v1/completions", completions)
+    parser = FlexibleArgumentParser()
+    add_cli_args(parser)
+    async with TestServer(app) as server:
+        args = parser.parse_args(
+            [
+                "--base-url",
+                str(server.make_url("")).rstrip("/"),
+                "--model",
+                "test",
+                "--dataset-name",
+                "custom",
+                "--dataset-path",
+                str(dataset_path),
+                "--num-prompts",
+                "1",
+                "--save-result",
+                "--result-dir",
+                str(tmp_path),
+                "--result-filename",
+                "result.json",
+                "--result-json-indent",
+                "2",
+            ]
+        )
+        await main_async(args)
+
+    result_text = (tmp_path / "result.json").read_text()
+    assert result_text.startswith("{\n  ")
+
+
+@pytest.mark.benchmark
+@pytest.mark.skip_global_cleanup
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "counts,expect_tpot",
     [
